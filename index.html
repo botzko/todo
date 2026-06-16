@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Tasks</title>
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #a855f7, #ec4899, #f97316);
+      padding: 1.5rem;
+      color: #1f2937;
+      line-height: 1.5;
+    }
+    #app {
+      max-width: 48rem;
+      margin: 0 auto;
+    }
+
+    /* ===== Glass Card ===== */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    /* ===== Header ===== */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .header h1 {
+      font-size: 1.875rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .pin-label {
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 0.875rem;
+    }
+
+    /* ===== Buttons ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
+      line-height: 1;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      background: #a855f7;
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #9333ea;
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #fff;
+      padding: 0.5rem 1rem;
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+    .btn-full {
+      width: 100%;
+      justify-content: center;
+    }
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0.25rem;
+      transition: color 0.2s;
+      line-height: 0;
+    }
+
+    /* ===== Auth Form ===== */
+    .auth-container {
+      max-width: 28rem;
+      margin: 0 auto;
+      padding-top: 2rem;
+    }
+    .auth-title {
+      font-size: 1.875rem;
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: 1.5rem;
+    }
+    .form-group {
+      margin-bottom: 1rem;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 0.25rem;
+    }
+    .input {
+      display: block;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 0.75rem;
+      font-size: 1rem;
+      outline: none;
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    .input:focus {
+      border-color: #a855f7;
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
+    }
+
+    /* ===== Add Todo Form ===== */
+    .add-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .add-form .input {
+      flex: 1;
+    }
+
+    /* ===== Todo Items ===== */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: #fff;
+      padding: 1rem;
+      border-radius: 0.75rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      transition: box-shadow 0.2s;
+      position: relative;
+      user-select: none;
+    }
+    .todo-item:hover {
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+    .todo-item.dragging {
+      opacity: 0.5;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+    .todo-item.drag-over {
+      border-bottom: 2px solid #a855f7;
+    }
+    .todo-item .todo-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+    .todo-item .todo-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    /* Icon button colors */
+    .icon-circle {
+      color: #a855f7;
+    }
+    .icon-circle:hover {
+      color: #9333ea;
+    }
+    .icon-palette {
+      color: #9ca3af;
+    }
+    .icon-palette:hover {
+      color: #4b5563;
+    }
+    .icon-trash {
+      color: #9ca3af;
+    }
+    .icon-trash:hover {
+      color: #ef4444;
+    }
+    .icon-unarchive {
+      color: #9ca3af;
+    }
+    .icon-unarchive:hover {
+      color: #3b82f6;
+    }
+
+    /* ===== Color Picker ===== */
+    .color-picker {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.5rem);
+      background: #fff;
+      border-radius: 0.5rem;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      padding: 0.5rem;
+      z-index: 1001;
+      display: flex;
+      gap: 0.25rem;
+    }
+    .color-swatch {
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .color-swatch:hover {
+      transform: scale(1.1);
+    }
+    .color-swatch-clear {
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      border: 2px solid #d1d5db;
+      background: transparent;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .color-swatch-clear:hover {
+      transform: scale(1.1);
+    }
+
+    /* ===== Empty State ===== */
+    .empty-state {
+      text-align: center;
+      padding: 1rem 0;
+      color: #6b7280;
+    }
+
+    /* ===== Archived Section ===== */
+    .archived-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .archived-header h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1f2937;
+    }
+    .archived-header svg {
+      color: #4b5563;
+    }
+    .archived-date-group {
+      margin-bottom: 1.5rem;
+    }
+    .archived-date-group:last-child {
+      margin-bottom: 0;
+    }
+    .archived-date-label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #6b7280;
+      margin-bottom: 0.75rem;
+    }
+    .archived-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: #f9fafb;
+      padding: 1rem;
+      border-radius: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+    .archived-item:last-child {
+      margin-bottom: 0;
+    }
+    .archived-item .todo-text {
+      flex: 1;
+      color: #6b7280;
+      text-decoration: line-through;
+      min-width: 0;
+      word-break: break-word;
+    }
+    .archived-item .todo-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    /* ===== Loading ===== */
+    .loading-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .loading-text {
+      color: #fff;
+      font-size: 1.5rem;
+    }
+
+    /* ===== Transitions ===== */
+    .fade-in {
+      animation: fadeIn 0.2s ease-in;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 640px) {
+      body { padding: 1rem; }
+      .header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+      .header-right { width: 100%; justify-content: space-between; }
+      .add-form { flex-direction: column; }
+      .glass-card { padding: 1rem; }
+      .color-picker { right: auto; left: 0; flex-wrap: wrap; max-width: 12rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    // ============================================================
+    //  ICONS (inline SVG)
+    // ============================================================
+    const ICONS = {
+      circle: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>`,
+      plusCircle: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
+      archive: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>`,
+      trash: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+      trashSmall: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+      logIn: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>`,
+      logOut: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+      palette: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="0.5" fill="currentColor"/><circle cx="17.5" cy="10.5" r="0.5" fill="currentColor"/><circle cx="8.5" cy="7.5" r="0.5" fill="currentColor"/><circle cx="6.5" cy="12.5" r="0.5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-1 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-5.5-4.5-10-10-10z"/></svg>`,
+      rotateCcw: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>`,
+    };
+
+    // ============================================================
+    //  CONSTANTS
+    // ============================================================
+    const COLORS = [
+      '#ef4444', // red
+      '#f97316', // orange
+      '#f59e0b', // amber
+      '#84cc16', // lime
+      '#10b981', // emerald
+      '#06b6d4', // cyan
+      '#3b82f6', // blue
+      '#8b5cf6', // violet
+    ];
+
+    const LS_KEY_PIN = 'todo_pin';
+    const LS_KEY_TODOS = 'todos_data';
+
+    // ============================================================
+    //  STATE
+    // ============================================================
+    let state = {
+      pin: '',
+      isAuthenticated: false,
+      todos: [],
+      loading: true,
+      activeColorPicker: null,
+      draggedId: null,
+    };
+
+    // ============================================================
+    //  STORE (localStorage abstraction)
+    // ============================================================
+    const Store = {
+      getSavedPin() {
+        return localStorage.getItem(LS_KEY_PIN) || '';
+      },
+      setSavedPin(pin) {
+        localStorage.setItem(LS_KEY_PIN, pin);
+      },
+      removeSavedPin() {
+        localStorage.removeItem(LS_KEY_PIN);
+      },
+
+      _getAll() {
+        try {
+          return JSON.parse(localStorage.getItem(LS_KEY_TODOS)) || [];
+        } catch {
+          return [];
+        }
+      },
+      _setAll(todos) {
+        localStorage.setItem(LS_KEY_TODOS, JSON.stringify(todos));
+      },
+
+      getTodosForPin(pin) {
+        return this._getAll().filter(t => t.pin === pin);
+      },
+
+      setTodosForPin(pin, todos) {
+        const all = this._getAll().filter(t => t.pin !== pin);
+        all.push(...todos);
+        this._setAll(all);
+      },
+    };
+
+    // ============================================================
+    //  ID GENERATOR
+    // ============================================================
+    function uid() {
+      return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+    }
+
+    // ============================================================
+    //  RENDER
+    // ============================================================
+    function render() {
+      const app = document.getElementById('app');
+
+      if (state.loading) {
+        app.innerHTML = `
+          <div class="loading-screen">
+            <div class="loading-text">Loading...</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (!state.isAuthenticated) {
+        renderAuth(app);
+        return;
+      }
+
+      renderMain(app);
+    }
+
+    // -------- Auth Screen --------
+    function renderAuth(container) {
+      container.innerHTML = `
+        <div class="auth-container">
+          <div class="glass-card">
+            <h1 class="auth-title">Welcome to Tasks</h1>
+            <form id="auth-form" class="form-group">
+              <label for="pin-input">Enter PIN (min 4 characters)</label>
+              <input
+                id="pin-input"
+                class="input"
+                type="password"
+                placeholder="Enter your PIN"
+                minlength="4"
+                value="${escapeHtml(state.pin)}"
+              />
+              <button type="submit" class="btn btn-primary btn-full" style="margin-top:1rem">
+                ${ICONS.logIn}
+                Access Tasks
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+
+      const form = document.getElementById('auth-form');
+      const input = document.getElementById('pin-input');
+      input.focus();
+      form.addEventListener('submit', handlePinSubmit);
+      input.addEventListener('input', (e) => { state.pin = e.target.value; });
+    }
+
+    // -------- Main App Screen --------
+    function renderMain(container) {
+      const activeTodos = state.todos.filter(t => !t.completed);
+      const archivedTodos = state.todos.filter(t => t.completed);
+
+      // Group archived by date
+      const grouped = {};
+      archivedTodos.forEach(t => {
+        const d = new Date(t.archived_date).toLocaleDateString();
+        if (!grouped[d]) grouped[d] = [];
+        grouped[d].push(t);
+      });
+
+      let archivedHtml = '';
+      if (Object.keys(grouped).length === 0) {
+        archivedHtml = `<p class="empty-state">No archived tasks yet</p>`;
+      } else {
+        archivedHtml = Object.entries(grouped).map(([date, todos]) => `
+          <div class="archived-date-group">
+            <div class="archived-date-label">${escapeHtml(date)}</div>
+            ${todos.map(t => `
+              <div class="archived-item" style="${t.color ? 'border-left:4px solid ' + t.color : ''}">
+                <span class="todo-text">${escapeHtml(t.text)}</span>
+                <div class="todo-actions">
+                  <button class="btn-icon icon-unarchive" data-action="unarchive" data-id="${t.id}" title="Unarchive">
+                    ${ICONS.rotateCcw}
+                  </button>
+                  <button class="btn-icon icon-trash" data-action="delete" data-id="${t.id}" title="Delete">
+                    ${ICONS.trashSmall}
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `).join('');
+      }
+
+      container.innerHTML = `
+        <!-- Header -->
+        <div class="header">
+          <h1>My Tasks</h1>
+          <div class="header-right">
+            <span class="pin-label">PIN: ${escapeHtml(state.pin)}</span>
+            <button class="btn btn-ghost" id="btn-logout">
+              ${ICONS.logOut}
+              Logout
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Todos -->
+        <div class="glass-card" style="margin-bottom:1.5rem">
+          <form id="add-form" class="add-form">
+            <input id="new-todo-input" class="input" type="text" placeholder="Add a new task..." />
+            <button type="submit" class="btn btn-primary">
+              ${ICONS.plusCircle}
+              Add
+            </button>
+          </form>
+
+          <div id="todo-list" class="todo-list">
+            ${activeTodos.length === 0
+              ? '<p class="empty-state">No active tasks</p>'
+              : activeTodos.map((todo, index) => renderTodoItem(todo, index)).join('')
+            }
+          </div>
+        </div>
+
+        <!-- Archived Section -->
+        <div class="glass-card">
+          <div class="archived-header">
+            ${ICONS.archive}
+            <h2>Archived Tasks</h2>
+          </div>
+          ${archivedHtml}
+        </div>
+      `;
+
+      // Bind events
+      document.getElementById('add-form').addEventListener('submit', addTodo);
+      document.getElementById('btn-logout').addEventListener('click', handleLogout);
+
+      // Bind todo item events
+      document.querySelectorAll('.todo-item').forEach(el => {
+        const id = el.dataset.id;
+        // Complete button
+        el.querySelector('[data-action="complete"]')?.addEventListener('click', () => toggleTodo(id, true));
+        // Palette button
+        el.querySelector('[data-action="palette"]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleColorPicker(id);
+        });
+        // Delete button
+        el.querySelector('[data-action="delete"]')?.addEventListener('click', () => deleteTodo(id));
+
+        // Color picker swatches
+        el.querySelectorAll('[data-action="setcolor"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            updateTodoColor(id, btn.dataset.color);
+          });
+        });
+        el.querySelector('[data-action="clearcolor"]')?.addEventListener('click', () => {
+          updateTodoColor(id, '');
+        });
+
+        // Drag events for active items
+        if (el.draggable) {
+          el.addEventListener('dragstart', onDragStart);
+          el.addEventListener('dragend', onDragEnd);
+          el.addEventListener('dragover', onDragOver);
+          el.addEventListener('dragleave', onDragLeave);
+          el.addEventListener('drop', onDrop);
+        }
+      });
+
+      // Bind archived item events
+      document.querySelectorAll('.archived-item').forEach(el => {
+        el.querySelector('[data-action="unarchive"]')?.addEventListener('click', (e) => {
+          unarchiveTodo(e.currentTarget.dataset.id);
+        });
+        el.querySelector('[data-action="delete"]')?.addEventListener('click', (e) => {
+          deleteTodo(e.currentTarget.dataset.id);
+        });
+      });
+
+      // Close color picker when clicking outside
+      if (state.activeColorPicker) {
+        setTimeout(() => {
+          document.addEventListener('click', closeColorPickerOutside, { once: true });
+        }, 0);
+      }
+    }
+
+    function renderTodoItem(todo, index) {
+      const isColorOpen = state.activeColorPicker === todo.id;
+      const draggable = !isColorOpen;
+
+      const colorPickerHtml = isColorOpen ? `
+        <div class="color-picker fade-in">
+          ${COLORS.map(c => `
+            <button class="color-swatch" data-action="setcolor" data-color="${c}" style="background:${c}" title="Set priority color"></button>
+          `).join('')}
+          <button class="color-swatch-clear" data-action="clearcolor" title="Remove color"></button>
+        </div>
+      ` : '';
+
+      return `
+        <div
+          class="todo-item"
+          data-id="${todo.id}"
+          draggable="${draggable}"
+          style="${todo.color ? 'border-left:4px solid ' + todo.color : ''}"
+        >
+          <button class="btn-icon icon-circle" data-action="complete" title="Mark complete">
+            ${ICONS.circle}
+          </button>
+          <span class="todo-text">${escapeHtml(todo.text)}</span>
+          <div class="todo-actions">
+            <button class="btn-icon icon-palette" data-action="palette" title="Set priority color">
+              ${ICONS.palette}
+            </button>
+            <button class="btn-icon icon-trash" data-action="delete" title="Delete">
+              ${ICONS.trash}
+            </button>
+          </div>
+          ${colorPickerHtml}
+        </div>
+      `;
+    }
+
+    // ============================================================
+    //  HELPERS
+    // ============================================================
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function closeColorPickerOutside(e) {
+      if (state.activeColorPicker && !e.target.closest('.todo-item')) {
+        state.activeColorPicker = null;
+        render();
+      }
+    }
+
+    // ============================================================
+    //  AUTH HANDLERS
+    // ============================================================
+    function handlePinSubmit(e) {
+      e.preventDefault();
+      const pin = state.pin.trim();
+      if (pin.length < 4) {
+        alert('PIN must be at least 4 characters long');
+        return;
+      }
+      Store.setSavedPin(pin);
+      state.isAuthenticated = true;
+      state.todos = Store.getTodosForPin(pin);
+      render();
+    }
+
+    function handleLogout() {
+      Store.removeSavedPin();
+      state.isAuthenticated = false;
+      state.pin = '';
+      state.todos = [];
+      state.activeColorPicker = null;
+      render();
+    }
+
+    // ============================================================
+    //  TODO CRUD
+    // ============================================================
+    function addTodo(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-todo-input');
+      const text = input.value.trim();
+      if (!text || !state.pin) return;
+
+      // Optimistic add
+      const newItem = {
+        id: uid(),
+        text,
+        pin: state.pin,
+        completed: false,
+        archived_date: null,
+        color: null,
+        position: 0,
+        created_at: new Date().toISOString(),
+      };
+
+      const updated = [newItem, ...state.todos.map(t => ({ ...t, position: t.position + 1 }))];
+      state.todos = updated;
+      Store.setTodosForPin(state.pin, updated);
+      input.value = '';
+      render();
+    }
+
+    function toggleTodo(id, completed) {
+      const updated = state.todos.map(t => {
+        if (t.id === id) {
+          return { ...t, completed, archived_date: completed ? new Date().toISOString() : null };
+        }
+        return t;
+      });
+      state.todos = updated;
+      Store.setTodosForPin(state.pin, updated);
+      state.activeColorPicker = null;
+      render();
+    }
+
+    function updateTodoColor(id, color) {
+      const updated = state.todos.map(t => {
+        if (t.id === id) return { ...t, color: color || null };
+        return t;
+      });
+      state.todos = updated;
+      Store.setTodosForPin(state.pin, updated);
+      state.activeColorPicker = null;
+      render();
+    }
+
+    function deleteTodo(id) {
+      const updated = state.todos.filter(t => t.id !== id);
+      state.todos = updated;
+      Store.setTodosForPin(state.pin, updated);
+      state.activeColorPicker = null;
+      render();
+    }
+
+    function unarchiveTodo(id) {
+      toggleTodo(id, false);
+    }
+
+    function toggleColorPicker(id) {
+      state.activeColorPicker = state.activeColorPicker === id ? null : id;
+      render();
+    }
+
+    // ============================================================
+    //  DRAG & DROP (native HTML5)
+    // ============================================================
+    function onDragStart(e) {
+      const el = e.currentTarget;
+      state.draggedId = el.dataset.id;
+      el.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', state.draggedId);
+
+      // Close color picker if open
+      if (state.activeColorPicker) {
+        state.activeColorPicker = null;
+        render();
+      }
+    }
+
+    function onDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const el = e.currentTarget;
+      if (el.dataset.id !== state.draggedId) {
+        el.classList.add('drag-over');
+      }
+    }
+
+    function onDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+
+    function onDrop(e) {
+      e.preventDefault();
+      const targetEl = e.currentTarget;
+      targetEl.classList.remove('drag-over');
+
+      const fromId = state.draggedId;
+      const toId = targetEl.dataset.id;
+      if (!fromId || fromId === toId) return;
+
+      const activeTodos = state.todos.filter(t => !t.completed);
+      const archivedTodos = state.todos.filter(t => t.completed);
+
+      const fromIndex = activeTodos.findIndex(t => t.id === fromId);
+      const toIndex = activeTodos.findIndex(t => t.id === toId);
+      if (fromIndex === -1 || toIndex === -1) return;
+
+      // Reorder
+      const [moved] = activeTodos.splice(fromIndex, 1);
+      activeTodos.splice(toIndex, 0, moved);
+
+      // Update positions
+      const reordered = activeTodos.map((t, i) => ({ ...t, position: i }));
+      const allTodos = [...reordered, ...archivedTodos];
+      state.todos = allTodos;
+      Store.setTodosForPin(state.pin, allTodos);
+      render();
+    }
+
+    function onDragEnd(e) {
+      e.currentTarget.classList.remove('dragging');
+      document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+      state.draggedId = null;
+    }
+
+    // ============================================================
+    //  INIT
+    // ============================================================
+    function init() {
+      const savedPin = Store.getSavedPin();
+      if (savedPin) {
+        state.pin = savedPin;
+        state.isAuthenticated = true;
+        state.todos = Store.getTodosForPin(savedPin);
+      }
+      state.loading = false;
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>
